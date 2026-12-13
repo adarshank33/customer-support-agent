@@ -1,6 +1,9 @@
+import logging
 import os
 import time
+
 import jwt
+import openai
 import redis
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
@@ -23,6 +26,7 @@ if os.environ["JWT_SECRET"].startswith("replace_with_"):
     raise RuntimeError("Replace the example JWT_SECRET in .env with a random secret")
 
 app = FastAPI(title="Support Agent")
+logger = logging.getLogger(__name__)
 store = redis.from_url(os.environ["REDIS_URL"], decode_responses=True, socket_connect_timeout=3,
                        socket_timeout=5)
 llm = ChatOpenAI(model=os.environ["LLM_MODEL"], api_key=os.environ["LLM_API_KEY"],
@@ -79,5 +83,12 @@ def enforce_rate_limit(customer_id: str) -> None:
 
 @app.post("/chat")
 def chat_endpoint(body: ChatRequest, customer_id: str = Depends(current_customer)):
-    enforce_rate_limit(customer_id)
-    return {"reply": chat(llm, store, customer_id, body.message)}
+    try:
+        enforce_rate_limit(customer_id)
+        return {"reply": chat(llm, store, customer_id, body.message)}
+    except redis.RedisError as error:
+        logger.exception("Redis request failed during chat")
+        raise HTTPException(503, "Chat storage is temporarily unavailable") from error
+    except (openai.APIError, TimeoutError, ConnectionError) as error:
+        logger.exception("LLM request failed during chat")
+        raise HTTPException(503, "Language model is temporarily unavailable") from error

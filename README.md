@@ -30,6 +30,16 @@ Run the offline tests without a live API key or Redis service:
 
 The API validates a signed JWT and takes the customer ID from its claims. LangGraph lets the model choose among order lookup, policy search, and ticket creation tools. The server binds the authenticated customer ID to those tools, so the model cannot request another customer's order. Redis stores recent chat history and tickets. Requests are limited to 30 per customer per minute.
 
+```mermaid
+flowchart LR
+    Client -->|JWT + message| API[FastAPI]
+    API --> Redis[(Redis history and rate limit)]
+    API --> Agent[LangGraph agent]
+    Agent <--> LLM[Chat model]
+    Agent --> Tools[Order, policy, ticket tools]
+    Tools --> Redis
+```
+
 ## Current scope
 
 Orders and policies are sample data. Policy search uses keyword matching, not embeddings or RAG. The token generator is for local demonstration only. This Compose setup is a single-host deployment; production use also needs managed secrets, TLS, durable business data, monitoring, and an identity provider.

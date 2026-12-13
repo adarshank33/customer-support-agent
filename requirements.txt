@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+langgraph
+langchain-openai
+redis
+pyjwt
+python-dotenv
+pytest
+fakeredis

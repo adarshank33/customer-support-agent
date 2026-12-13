@@ -8,7 +8,7 @@ import redis
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field, field_validator
 from agent import chat
 from auth import decode_customer_token
@@ -29,8 +29,13 @@ app = FastAPI(title="Support Agent")
 logger = logging.getLogger(__name__)
 store = redis.from_url(os.environ["REDIS_URL"], decode_responses=True, socket_connect_timeout=3,
                        socket_timeout=5)
-llm = ChatOpenAI(model=os.environ["LLM_MODEL"], api_key=os.environ["LLM_API_KEY"],
-                 base_url=os.environ["LLM_BASE_URL"], temperature=0, timeout=30, max_retries=2)
+llm = ChatGoogleGenerativeAI(
+    model=os.environ["LLM_MODEL"],
+    api_key=os.environ["LLM_API_KEY"],
+    temperature=0,
+    timeout=30,
+    max_retries=2,
+)
 bearer = HTTPBearer(auto_error=False)
 RATE_LIMIT = 30
 RATE_WINDOW_SECONDS = 60
